@@ -124,6 +124,15 @@ function Notify() {
 }
 
 interface Connection { enabled: boolean; allow_steps: boolean; allow_workouts: boolean; allow_distance: boolean; allow_exercise_minutes: boolean; token_created_at: string | null; last_sync_at: string | null }
+function Copy({ label, text, secret }: { label: string; text: string; secret?: boolean }) {
+  const { say } = useClub()
+  const [stuck, setStuck] = useState(false)
+  // If the browser refuses to copy, show the text so it can be selected by hand.
+  const copy = async () => { try { await navigator.clipboard.writeText(text); say('Copied. Now paste it in Shortcuts.') } catch { setStuck(true) } }
+  return <span className="my-1 block"><button className="btn btn-main" onClick={copy}>{label}</button>
+    {(!secret || stuck) && <span className="mt-1 block select-all break-all font-mono text-sm">{text}</span>}</span>
+}
+
 function Health() {
   const { me, call, say, refresh } = useClub()
   const [key, setKey] = useState(''), [guide, setGuide] = useState(false), [leaving, setLeaving] = useState(false)
@@ -147,17 +156,26 @@ function Health() {
       {leaving && <div className="mt-3 rounded-2xl bg-butter p-4"><p className="font-bold">What about the entries already here?</p><div className="mt-2 flex flex-wrap gap-2"><button className="btn btn-main" onClick={() => leave(false)}>Keep them</button><button className="btn btn-quiet" onClick={() => leave(true)}>Delete them too</button></div></div>}
       {guide && (
         <div className="mt-4 rounded-2xl bg-white p-4">
-          {key ? <><p className="font-bold">Your private key. It’s shown once, so copy it now:</p><p className="my-2 select-all break-all rounded-xl bg-lavender p-3 font-mono text-sm">{key}</p></> : <p className="mb-2">Your key was shown when you made it. Lost it? Make a new one.</p>}
-          <ol className="ml-5 list-decimal space-y-2">
-            <li>In Shortcuts, make a new shortcut and add <b>Find Health Samples</b>. Choose Steps, where Start Date is today. Then set <b>Group By</b> to Day, so your phone hands over one total for the day.</li>
-            <li>Add <b>Calculate Statistics</b> and choose Sum.</li>
-            <li>Add <b>Get Contents of URL</b> with <span className="select-all break-all font-mono text-sm">{typeof location === 'undefined' ? '' : location.origin}/api/health/import</span></li>
-            <li>Set the method to POST. Add a header named <span className="font-mono text-sm">Authorization</span> with the value <span className="font-mono text-sm">Bearer</span>, a space, then your key.</li>
-            <li>Set the request body to JSON with one number field named <span className="font-mono text-sm">steps</span>, using the Sum from step 2.</li>
-            <li>Run it once and allow Health access. If your iPhone says it is trying to share too many Health items, open Settings, then Apps, Shortcuts, Advanced, and turn on <b>Allow Sharing Large Amounts of Data</b>. Then run it again.</li>
-            <li>Compare the number here with the Health app. If it’s too high, your iPhone and Apple Watch are both being counted. Add a filter to step 1 where Source is your watch.</li>
-            <li>Under Automation, run it once a day, late in the evening. Steps after that aren’t sent. If it fails while your phone is locked, open Shortcuts and run it yourself.</li>
+          <p className="mb-2">Use the copy buttons and paste, so there’s nothing long to type.</p>
+          <ol className="ml-5 list-decimal space-y-4">
+            <li>In the <b>Shortcuts</b> app, tap +. Add <b>Find Health Samples</b>. Choose <b>Steps</b>, where <b>Start Date</b> is today, and set <b>Group By</b> to <b>Day</b>.</li>
+            <li>Add <b>Calculate Statistics</b>. It should read “Calculate the <b>Sum</b> of Health Samples”. If the first blue word isn’t Sum, tap it and choose Sum.</li>
+            <li>Add <b>Get Contents of URL</b>. Paste this over the blue URL.<Copy label="Copy web address" text={`${location.origin}/api/health/import`} /></li>
+            <li>Tap the small arrow beside the address. Set <b>Method</b> to <b>POST</b>.</li>
+            <li>Open <b>Headers</b> and tap <b>Add new header</b>. You need just this one.
+              <div className="mt-2">Paste this in the left box, <b>Key</b>:<Copy label="Copy header name" text="Authorization" /></div>
+              <div className="mt-2">{key ? <>Paste this in the right box, <b>Text</b>, over anything already there:<Copy label="Copy header value" text={`Bearer ${key}`} secret /><span className="text-sm text-soft">This holds your private key. Copy it before you leave this page, and keep it out of screenshots.</span></>
+                : <>The right box, <b>Text</b>, needs your private key. A key is only available right after it’s made, so make a fresh one. Any older key stops working.<br /><button className="btn btn-main mt-1" onClick={make}>Make a new key</button></>}</div></li>
+            <li>Set <b>Request Body</b> to <b>JSON</b>. Add a <b>Number</b> field named <b>steps</b>, and choose the blue <b>Sum</b> as its value.</li>
+            <li>Tap play and allow what it asks. This page should then say “Last sync” with a time.</li>
+            <li>Under <b>Automation</b>, run it once a day, late in the evening. Steps after that aren’t sent.</li>
           </ol>
+          <details className="mt-4"><summary className="cursor-pointer font-bold">Something not right?</summary>
+            <ul className="ml-5 mt-2 list-disc space-y-2">
+              <li><b>Too many Health items:</b> open Settings, then Apps, Shortcuts, Advanced, and turn on <b>Allow Sharing Large Amounts of Data</b>.</li>
+              <li><b>The number is too high:</b> your iPhone and Apple Watch are both being counted. In the first step, add a filter where Source is your watch.</li>
+              <li><b>It fails while your phone is locked:</b> open Shortcuts and run it yourself.</li>
+            </ul></details>
         </div>
       )}
       {!!syncs?.length && <><h3 className="mb-1 mt-4 font-bold">Sync history</h3><ul className="divide-y divide-line text-sm">{syncs.map(s => <li key={s.id} className="py-2"><b>{ago(s.synced_at)}</b>: {s.status === 'failed' ? s.message : [s.added && `${s.added} added`, s.updated && `${s.updated} updated`, s.unchanged && `${s.unchanged} already here`, s.duplicates && `${s.duplicates} set aside as doubles`, s.skipped && `${s.skipped} skipped`].filter(Boolean).join(', ') || 'nothing new'}{s.status === 'partial' && `. ${s.message}`}</li>)}</ul></>}

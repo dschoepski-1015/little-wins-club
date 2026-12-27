@@ -76,9 +76,12 @@ await step('memories, and both recap cards as pictures', async () => {
   for (const k of ['Save my recap card', 'Save our recap card']) { const [d] = await Promise.all([a.waitForEvent('download'), click(a, k)]); if (shots) await d.saveAs(`${shots}/${d.suggestedFilename()}`) }
 })
 await step('an Apple Health style import, twice', async () => {
-  await b.goto(`${base}/settings`); await click(b, 'Set up with Shortcuts'); const key = await b.locator('#health .select-all').first().textContent(); await shot(b, 'health')
-  const send = body => fetch(`${base}/api/health/import`, { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: JSON.stringify(body) }).then(r => r.json())
-  assert.equal((await send({ steps: '9,001.0' })).added, 1); assert.equal((await send({ steps: 9001 })).unchanged, 1); assert.equal((await send({ steps: '' })).ok, false); assert.equal((await fetch(`${base}/api/health/import`, { method: 'POST', body: '{}' })).status, 401)
+  await b.goto(`${base}/settings`); await click(b, 'Set up with Shortcuts'); await b.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base })
+  const copied = async name => { await click(b, name); return b.evaluate(() => navigator.clipboard.readText()) }
+  assert.equal(await copied('Copy web address'), `${base}/api/health/import`); assert.equal(await copied('Copy header name'), 'Authorization')
+  const auth = await copied('Copy header value'); assert.match(auth, /^Bearer lw_[0-9a-f]{48}$/); assert.ok(!(await b.locator('#health').innerText()).includes(auth.slice(7)), 'the key stays off the screen'); await shot(b, 'health')
+  const send = (body, value = auth) => fetch(`${base}/api/health/import`, { method: 'POST', headers: { Authorization: value }, body: JSON.stringify(body) }).then(r => r.json())
+  assert.equal((await send({ steps: '9,001.0' })).added, 1); assert.equal((await send({ steps: 9001 })).unchanged, 1); assert.equal((await send({ steps: 9001 }, auth.slice(7))).unchanged, 1); assert.equal((await send({ steps: 9001 }, `Bearer ${auth}`)).unchanged, 1); assert.equal((await send({ steps: 9001 }, 'Bearer')).ok, false); assert.equal((await send({ steps: '' })).ok, false); assert.equal((await fetch(`${base}/api/health/import`, { method: 'POST', body: '{}' })).status, 401)
   await b.reload(); await b.getByText('1 added').waitFor()
 })
 await step('forgotten password, back in with the recovery code', async () => {

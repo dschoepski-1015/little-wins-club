@@ -5,7 +5,8 @@ import { createClient } from '@supabase/supabase-js'
 const fail = (status: number, error: string) => Response.json({ ok: false, error }, { status })
 
 export async function POST(req: Request) {
-  const key = /^Bearer\s+(lw_[0-9a-f]{48})\s*$/i.exec(req.headers.get('authorization') ?? '')?.[1]?.toLowerCase()
+  // Pasting by hand can drop or double the word Bearer, so both are fine.
+  const key = /^(?:Bearer\s+)*(lw_[0-9a-f]{48})\s*$/i.exec(req.headers.get('authorization') ?? '')?.[1]?.toLowerCase()
   if (!key) return fail(401, 'Add your key in an Authorization header.')
   const raw = await req.text()
   if (raw.length > 1_000_000) return fail(413, 'That is too much at once. Send fewer days.')
