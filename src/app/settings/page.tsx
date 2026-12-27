@@ -172,6 +172,7 @@ function Health() {
           </ol>
           <details className="mt-4"><summary className="cursor-pointer font-bold">Something not right?</summary>
             <ul className="ml-5 mt-2 list-disc space-y-2">
+              <li><b>The network connection was lost:</b> check Headers. If the web address is in there, delete that line. Only Authorization belongs in Headers.</li>
               <li><b>Too many Health items:</b> open Settings, then Apps, Shortcuts, Advanced, and turn on <b>Allow Sharing Large Amounts of Data</b>.</li>
               <li><b>The number is too high:</b> your iPhone and Apple Watch are both being counted. In the first step, add a filter where Source is your watch.</li>
               <li><b>It fails while your phone is locked:</b> open Shortcuts and run it yourself.</li>
