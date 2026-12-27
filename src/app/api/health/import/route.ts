@@ -14,8 +14,10 @@ export async function POST(req: Request) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return fail(400, 'The body has to be a JSON object.')
   // The simple form a Shortcut sends: { "steps": 8123 }. Numbers may arrive as text such as "8,123.0".
   if (body.steps !== undefined && body.daily === undefined) {
-    const steps = Number(String(body.steps).replace(/[,\s]/g, ''))
-    if (!Number.isFinite(steps)) return fail(400, 'Steps has to be a number.')
+    const text = String(body.steps).replace(/[,\s]/g, '')
+    const steps = Number(text)
+    // A locked phone can send a blank. That must not count as zero and wipe out the day's total.
+    if (text === '' || !Number.isFinite(steps)) return fail(400, 'Steps has to be a number.')
     body = { daily: [{ date: body.date, steps }] }
   }
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_KEY!, { auth: { persistSession: false } })

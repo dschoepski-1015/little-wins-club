@@ -78,7 +78,7 @@ await step('memories, and both recap cards as pictures', async () => {
 await step('an Apple Health style import, twice', async () => {
   await b.goto(`${base}/settings`); await click(b, 'Set up with Shortcuts'); const key = await b.locator('#health .select-all').first().textContent(); await shot(b, 'health')
   const send = body => fetch(`${base}/api/health/import`, { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: JSON.stringify(body) }).then(r => r.json())
-  assert.equal((await send({ steps: '9,001.0' })).added, 1); assert.equal((await send({ steps: 9001 })).unchanged, 1); assert.equal((await fetch(`${base}/api/health/import`, { method: 'POST', body: '{}' })).status, 401)
+  assert.equal((await send({ steps: '9,001.0' })).added, 1); assert.equal((await send({ steps: 9001 })).unchanged, 1); assert.equal((await send({ steps: '' })).ok, false); assert.equal((await fetch(`${base}/api/health/import`, { method: 'POST', body: '{}' })).status, 401)
   await b.reload(); await b.getByText('1 added').waitFor()
 })
 await step('forgotten password, back in with the recovery code', async () => {

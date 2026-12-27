@@ -149,12 +149,14 @@ function Health() {
         <div className="mt-4 rounded-2xl bg-white p-4">
           {key ? <><p className="font-bold">Your private key. It’s shown once, so copy it now:</p><p className="my-2 select-all break-all rounded-xl bg-lavender p-3 font-mono text-sm">{key}</p></> : <p className="mb-2">Your key was shown when you made it. Lost it? Make a new one.</p>}
           <ol className="ml-5 list-decimal space-y-2">
-            <li>In Shortcuts, make a new shortcut and add <b>Find Health Samples</b>. Choose Steps, where Start Date is today.</li>
+            <li>In Shortcuts, make a new shortcut and add <b>Find Health Samples</b>. Choose Steps, where Start Date is today. Then set <b>Group By</b> to Day, so your phone hands over one total for the day.</li>
             <li>Add <b>Calculate Statistics</b> and choose Sum.</li>
             <li>Add <b>Get Contents of URL</b> with <span className="select-all break-all font-mono text-sm">{typeof location === 'undefined' ? '' : location.origin}/api/health/import</span></li>
             <li>Set the method to POST. Add a header named <span className="font-mono text-sm">Authorization</span> with the value <span className="font-mono text-sm">Bearer</span>, a space, then your key.</li>
             <li>Set the request body to JSON with one number field named <span className="font-mono text-sm">steps</span>, using the Sum from step 2.</li>
-            <li>Run it once and allow Health access. Then, under Automation, run it every evening.</li>
+            <li>Run it once and allow Health access. If your iPhone says it is trying to share too many Health items, open Settings, then Apps, Shortcuts, Advanced, and turn on <b>Allow Sharing Large Amounts of Data</b>. Then run it again.</li>
+            <li>Compare the number here with the Health app. If it’s too high, your iPhone and Apple Watch are both being counted. Add a filter to step 1 where Source is your watch.</li>
+            <li>Under Automation, run it once a day, late in the evening. Steps after that aren’t sent. If it fails while your phone is locked, open Shortcuts and run it yourself.</li>
           </ol>
         </div>
       )}
