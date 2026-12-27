@@ -1,0 +1,7 @@
+project_id = "little-wins-club"
+
+[functions.account]
+verify_jwt = false
+
+[functions.push]
+verify_jwt = false
