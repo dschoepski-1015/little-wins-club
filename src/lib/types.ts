@@ -38,7 +38,7 @@ export interface Me extends Person {
 }
 export interface Friend extends Person { goals: FriendGoal[] }
 export interface Challenge {
-  id: string; title: string; description: string; challenge_type: string; mode: 'together' | 'each'; target: number
+  id: string; title: string; description: string; challenge_type: string; mode: 'together' | 'each' | 'goals'; target: number
   start_date: string; end_date: string; completed_at: string | null; created_by: string; percentage: number
   mine: { response: 'invited' | 'joined' | 'skipped'; progress: number } | null
   friend_response: 'invited' | 'joined' | 'skipped' | null

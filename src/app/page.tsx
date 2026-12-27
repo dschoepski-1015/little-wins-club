@@ -5,10 +5,11 @@ import { Art } from '@/components/Art'
 import { FeedList } from '@/components/Feed'
 import { LoveSheet, type LoveStart } from '@/components/Love'
 import { Bar, Rings } from '@/components/Rings'
-import { Avatar, Card, Photo, Sheet } from '@/components/ui'
+import { ChallengePicker } from '@/components/ChallengePicker'
+import { Avatar, Card, Photo } from '@/components/ui'
 import { useClub } from '@/lib/club'
 import type { Challenge, Color } from '@/lib/types'
-import { ACTIVITIES, addDays, CHALLENGES, COLORS, day, minutes, MOODS, num } from '@/lib/words'
+import { ACTIVITIES, addDays, CHALLENGE_TYPES, challengeHow, COLORS, day, minutes, MOODS, num, plural } from '@/lib/words'
 
 export default function HomePage() {
   const { home, me, friend } = useClub()
@@ -144,32 +145,23 @@ function Challenges() {
         <h2 className="text-xl font-bold">Challenges we’re doing together</h2>
         <button className="btn btn-quiet shrink-0" onClick={() => setPicking(true)}>Start one</button>
       </div>
-      {list.length === 0 && <p className="text-soft">None this week, and that’s fine. Pick one if you two feel like teaming up.</p>}
+      {list.length === 0 && <p className="text-soft">None right now, and that’s fine. Pick one if you two feel like teaming up.</p>}
       <ul className="space-y-4">{list.map(c => <Row key={c.id} c={c} />)}</ul>
-      {picking && (
-        <Sheet title="Pick a challenge for this week" onClose={() => setPicking(false)}>
-          <p className="mb-3 text-soft">Runs through Saturday. {friend ? `${friend.display_name} can join or skip.` : 'Your bestie can join once they’re here.'} Joining shares your total for the challenge, never the details.</p>
-          <ul className="space-y-2">
-            {CHALLENGES.map(t => (
-              <li key={t.title}><button disabled={busy} onClick={async () => { if (await act('start_challenge', { p: t })) setPicking(false) }} className="w-full rounded-2xl border-2 border-line bg-white p-4 text-left hover:border-[#8f70d6]">
-                <b className="font-hand text-lg">{t.title}</b><span className="block text-soft">{t.description}</span></button></li>
-            ))}
-          </ul>
-        </Sheet>
-      )}
+      {picking && <ChallengePicker onClose={() => setPicking(false)} />}
     </Card>
   )
 
   function Row({ c }: { c: Challenge }) {
     const invited = !c.mine || c.mine.response === 'invited'
-    const over = me.today > c.end_date
+    const over = me.today > c.end_date, soon = me.today < c.start_date, unit = CHALLENGE_TYPES[c.challenge_type]
     return (
       <li className="rounded-2xl bg-white p-4">
         <div className="flex items-start justify-between gap-2">
           <h3 className="font-bold">{c.title}</h3>
           {c.completed_at && <Art name="star" className="size-8" move label="Finished" />}
         </div>
-        <p className="mb-2 text-sm text-soft">{c.description}</p>
+        {c.description && <p className="[overflow-wrap:anywhere]">“{c.description}”</p>}
+        <p className="mb-2 text-sm text-soft">{day(c.start_date)} to {day(c.end_date)}. {challengeHow(c)}</p>
         {invited ? (
           <div className="flex gap-2">
             <button className="btn btn-main flex-1" disabled={busy} onClick={() => act('answer_challenge', { p_id: c.id, p_response: 'joined' })}>Join in</button>
@@ -177,9 +169,9 @@ function Challenges() {
           </div>
         ) : (
           <>
-            <Bar percentage={c.percentage} color="lavender" label={c.title} />
+            {!soon && <Bar percentage={c.percentage} color="lavender" label={c.title} />}
             <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 text-sm">
-              <span><b>{c.percentage}%</b> {c.completed_at ? 'and done. You two!' : over ? 'and a lovely effort' : 'there'} <span className="text-soft">· you’ve added {num(c.mine!.progress)}</span></span>
+              {soon ? <b>Starts {day(c.start_date, { weekday: 'long', month: 'short', day: 'numeric' })}</b> : <span><b>{c.percentage}%</b> {c.completed_at ? 'and done. You two!' : over ? 'and a lovely effort' : 'there'} <span className="text-soft">· {c.mode === 'goals' ? `your part is ${Math.floor(c.mine!.progress)}% done` : `you’ve added ${num(c.mine!.progress)} ${plural(c.mine!.progress, unit.one, unit.unit)}`}</span></span>}
               <span className="text-soft">{friend && (c.friend_response === 'joined' ? `${friend.display_name} is in` : c.friend_response === 'skipped' ? 'Just you this time' : `Waiting for ${friend.display_name}`)}</span>
             </div>
             {c.created_by === me.id && !c.completed_at && <button className="mt-1 text-sm font-bold underline underline-offset-4" disabled={busy} onClick={() => act('end_challenge', { p_id: c.id })}>End this challenge</button>}

@@ -1,4 +1,4 @@
-import type { Celebration, Color, Frequency, GoalType } from './types'
+import type { Celebration, Challenge, Color, Frequency, GoalType } from './types'
 
 export const COLORS: Record<Color, { deep: string; soft: string; name: string }> = {
   lavender: { deep: '#8f70d6', soft: '#e6dcfa', name: 'Lavender' },
@@ -41,13 +41,37 @@ export const NOTE_TABS: { key: string; label: string; type: string }[] = [
 ]
 export const JAR = ['motivation', 'reminders', 'silly', 'celebrations', 'just_because']
 
-export const CHALLENGES = [
-  { title: 'Five active days this week', description: 'Any movement counts. Aim for five days each.', challenge_type: 'active_days', mode: 'each', target: 5 },
-  { title: 'Ten workouts together', description: 'Every session either of you logs goes in the same pot.', challenge_type: 'workouts', mode: 'together', target: 10 },
-  { title: '300 minutes together', description: 'Add up your workout minutes as a team.', challenge_type: 'minutes', mode: 'together', target: 300 },
-  { title: 'Three walks each', description: 'Long, short, or just around the block.', challenge_type: 'walks', mode: 'each', target: 3 },
-  { title: 'Try a new kind of movement', description: 'Each of you logs something you’ve never logged here before.', challenge_type: 'new_movement', mode: 'each', target: 1 },
+/** What a challenge can count. `each` and `together` are starting targets; `days` means it can't pass the days available. */
+export const CHALLENGE_TYPES: Record<string, { label: string; unit: string; one: string; each: number; together: number; days?: boolean }> = {
+  active_days: { label: 'Active days', unit: 'active days', one: 'active day', each: 5, together: 8, days: true },
+  workouts: { label: 'Workouts of any kind', unit: 'workouts', one: 'workout', each: 4, together: 10 },
+  minutes: { label: 'Workout minutes', unit: 'workout minutes', one: 'workout minute', each: 120, together: 300 },
+  gym_sessions: { label: 'Gym sessions', unit: 'gym sessions', one: 'gym session', each: 2, together: 5 },
+  steps: { label: 'Steps', unit: 'steps', one: 'step', each: 40000, together: 80000 },
+  cardio_minutes: { label: 'Cardio minutes', unit: 'cardio minutes', one: 'cardio minute', each: 60, together: 150 },
+  strength_sessions: { label: 'Strength sessions', unit: 'strength sessions', one: 'strength session', each: 2, together: 4 },
+  walks: { label: 'Walks', unit: 'walks', one: 'walk', each: 3, together: 6 },
+  walking_days: { label: 'Walking days', unit: 'walking days', one: 'walking day', each: 4, together: 8, days: true },
+  new_movement: { label: 'New kinds of movement', unit: 'new kinds of movement', one: 'new kind of movement', each: 1, together: 2 },
+}
+export type ChallengeDraft = Pick<Challenge, 'challenge_type' | 'mode' | 'target'>
+export const CHALLENGES: ChallengeDraft[] = [
+  { challenge_type: 'active_days', mode: 'each', target: 5 }, { challenge_type: 'workouts', mode: 'together', target: 10 },
+  { challenge_type: 'minutes', mode: 'together', target: 300 }, { challenge_type: 'walks', mode: 'each', target: 3 },
+  { challenge_type: 'new_movement', mode: 'each', target: 1 },
 ]
+export function challengeName(c: ChallengeDraft) {
+  if (c.challenge_type === 'all_goals') return 'Reach all our own goals'
+  if (c.mode === 'goals') return `Reach our own ${GOALS[c.challenge_type as GoalType].label.toLowerCase()} goals`
+  const t = CHALLENGE_TYPES[c.challenge_type]
+  return `${num(c.target)} ${plural(c.target, t.one, t.unit)} ${c.mode}`
+}
+export function challengeHow(c: ChallengeDraft) {
+  if (c.challenge_type === 'all_goals') return 'Each of you works toward your own weekly goals, whatever they are.'
+  if (c.mode === 'goals') return `Each of you aims for your own ${GOALS[c.challenge_type as GoalType].label.toLowerCase()} goal, even if the targets differ.`
+  if (c.challenge_type === 'new_movement') return 'Log a kind of activity you’ve never logged here before.'
+  return c.mode === 'each' ? 'The same target for each of you.' : 'Everything either of you logs goes in the same pot.'
+}
 
 export function celebrationText(c: Pick<Celebration, 'kind' | 'milestone' | 'label'>, name: string | null): { title: string; art: string } {
   const who = name ?? 'You'
